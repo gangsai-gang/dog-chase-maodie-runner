@@ -1,0 +1,2981 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>大狗追耄耋</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #fff7e7;
+      --muted: #b7c5bd;
+      --panel: rgba(11, 16, 18, 0.78);
+      --panel-strong: rgba(7, 11, 13, 0.94);
+      --line: rgba(255, 247, 231, 0.16);
+      --gold: #ffd166;
+      --mint: #66ffd2;
+      --hot: #ff5b6e;
+      --blue: #57b8ff;
+      --violet: #bd8cff;
+      --shadow: rgba(0, 0, 0, 0.5);
+      font-family: "Bahnschrift", "Trebuchet MS", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 12% 12%, rgba(255, 209, 102, 0.18), transparent 28%),
+        radial-gradient(circle at 82% 18%, rgba(102, 255, 210, 0.14), transparent 26%),
+        linear-gradient(135deg, #071011 0%, #172620 50%, #101116 100%);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 14px;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, black 8%, transparent 82%);
+    }
+
+    .app {
+      width: min(1220px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .game-card,
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 24px 80px var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .game-card {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      min-height: 510px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #081011;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hud {
+      position: absolute;
+      inset: 12px 12px auto;
+      display: grid;
+      grid-template-columns: minmax(120px, 1.1fr) minmax(184px, 1.5fr) repeat(5, minmax(74px, 0.75fr));
+      gap: 7px;
+      align-items: stretch;
+      pointer-events: none;
+    }
+
+    .stat {
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+      padding: 8px 10px 9px;
+      border: 1px solid rgba(255, 247, 231, 0.2);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 247, 231, 0.13), rgba(255, 247, 231, 0.035)),
+        rgba(3, 7, 8, 0.66);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 -16px 30px rgba(0, 0, 0, 0.16),
+        0 12px 26px rgba(0, 0, 0, 0.18);
+      backdrop-filter: blur(10px);
+    }
+
+    .stat::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--gold), var(--mint));
+      opacity: 0.9;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 5px;
+      font-size: clamp(16px, 1.8vw, 25px);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .health-meter {
+      display: grid;
+      grid-template-columns: minmax(82px, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .health-bar {
+      height: 12px;
+      border: 1px solid rgba(255, 247, 231, 0.22);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42);
+    }
+
+    .health-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ff5b6e, #ffd166 58%, #66ffd2);
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.45);
+      transform-origin: left center;
+      transition: width 180ms ease;
+    }
+
+    .health-text {
+      margin-top: 0 !important;
+      font-size: 15px !important;
+      color: var(--ink);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background:
+        linear-gradient(180deg, rgba(7, 16, 18, 0.24), rgba(7, 16, 18, 0.82)),
+        radial-gradient(circle at center, transparent 0%, rgba(0, 0, 0, 0.42) 78%);
+    }
+
+    .overlay[hidden] {
+      display: none;
+    }
+
+    .dialog {
+      width: min(760px, calc(100vw - 36px));
+      max-width: 100%;
+      max-height: min(88vh, 680px);
+      border: 1px solid rgba(255, 247, 231, 0.18);
+      border-radius: 8px;
+      background: var(--panel-strong);
+      padding: 22px;
+      box-shadow: 0 26px 80px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .dialog h1 {
+      margin: 0;
+      color: var(--gold);
+      font-size: clamp(36px, 7vw, 72px);
+      line-height: 0.9;
+      text-shadow: 0 7px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .dialog p {
+      margin: 12px auto 14px;
+      max-width: 44ch;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0 0 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      text-align: left;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid rgba(255, 247, 231, 0.16);
+      border-radius: 8px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 0 11px;
+      font: 800 15px/1 "Bahnschrift", "Trebuchet MS", "Microsoft YaHei", sans-serif;
+      outline: none;
+    }
+
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 8px;
+      color: #071012;
+      background: linear-gradient(180deg, #ffe08a, #ffad3d);
+      font: 900 15px/1 "Bahnschrift", "Trebuchet MS", "Microsoft YaHei", sans-serif;
+      box-shadow: 0 7px 0 #8a511b, 0 18px 34px rgba(0, 0, 0, 0.32);
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #8a511b, 0 10px 22px rgba(0, 0, 0, 0.3);
+    }
+
+    .ghost {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 247, 231, 0.2);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02), 0 7px 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .panel {
+      min-height: 510px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: var(--mint);
+      background: rgba(102, 255, 210, 0.12);
+      border: 1px solid rgba(102, 255, 210, 0.32);
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .brand h2 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .brand small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .leaderboard {
+      display: grid;
+      gap: 8px;
+    }
+
+    .rank-row {
+      display: grid;
+      grid-template-columns: 30px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      min-height: 42px;
+      padding: 9px 10px;
+      border: 1px solid rgba(255, 247, 231, 0.13);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .rank-row strong {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .key {
+      min-height: 58px;
+      border: 1px solid rgba(255, 247, 231, 0.14);
+      border-radius: 8px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .key b,
+    .key span {
+      display: block;
+    }
+
+    .key b {
+      font-size: 16px;
+    }
+
+    .key span {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .mobile-pad {
+      display: none;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mobile-pad button {
+      min-height: 56px;
+      font-size: 20px;
+    }
+
+    .server-pill {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 247, 231, 0.13);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .server-pill strong {
+      color: var(--mint);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 920px) {
+      html,
+      body {
+        overflow: auto;
+      }
+
+      body {
+        padding: 10px;
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .game-card {
+        aspect-ratio: auto;
+        min-height: auto;
+        height: min(64vh, 620px);
+      }
+
+      .panel {
+        min-height: auto;
+      }
+
+      .mobile-pad {
+        display: grid;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .hud {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .menu-grid,
+      .dialog-actions,
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="game-card" aria-label="大狗追耄耋跑酷">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <div class="hud">
+        <div class="stat"><span>距离</span><strong id="distance">0m</strong></div>
+        <div class="stat">
+          <span>血量</span>
+          <div class="health-meter">
+            <div class="health-bar"><div class="health-fill" id="healthFill"></div></div>
+            <strong class="health-text" id="health">4/4</strong>
+          </div>
+        </div>
+        <div class="stat"><span>小鱼干</span><strong id="fish">0</strong></div>
+        <div class="stat"><span>连击</span><strong id="combo">x1</strong></div>
+        <div class="stat"><span>爆冲</span><strong id="boostCharge">0/18</strong></div>
+        <div class="stat"><span>距离狗</span><strong id="dogGap">远</strong></div>
+        <div class="stat"><span>道具</span><strong id="effect">无</strong></div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="dialog">
+          <h1 id="overlayTitle">大狗追耄耋</h1>
+          <p id="overlayText">我们操作耄耋猫，在街区里跳跃、滑铲、吃小鱼干。大狗会越追越近，摔倒或撞上障碍都会让它贴脸。</p>
+          <div class="menu-grid" id="menuGrid">
+            <label>
+              玩家昵称
+              <input id="playerName" maxlength="18" value="耄耋高手">
+            </label>
+            <label>
+              猫猫形态
+              <select id="catSkin">
+                <option value="gentleman">礼帽绅士猫</option>
+                <option value="agent">墨镜特工猫</option>
+                <option value="hoodie">涂鸦卫衣猫</option>
+                <option value="wizard">星月法师猫</option>
+                <option value="samurai">竹影武士猫</option>
+                <option value="astronaut">宇航员猫</option>
+              </select>
+            </label>
+            <label>
+              大狗形象
+              <select id="dogSkin">
+                <option value="boss">西装老板狗</option>
+                <option value="guard">保镖墨镜狗</option>
+                <option value="cyber">机械霓虹狗</option>
+                <option value="chef">夜市厨师狗</option>
+              </select>
+            </label>
+            <label>
+              场景
+              <select id="mapSelect">
+                <option value="market">海边夜市</option>
+                <option value="rooftop">天台追逐</option>
+                <option value="city">霓虹街区</option>
+                <option value="garden">月光庭院</option>
+                <option value="metro">地下铁站</option>
+                <option value="bamboo">竹林雨巷</option>
+                <option value="spaceport">星港轨道</option>
+              </select>
+            </label>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" id="startButton">开始逃跑</button>
+            <button type="button" class="ghost" id="restartButton">重新来</button>
+            <button type="button" class="ghost is-hidden" id="menuButton">回到菜单</button>
+            <button type="button" class="ghost" id="scoreButton">刷新排行</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">猫</div>
+        <div>
+          <h2>大狗追耄耋</h2>
+          <small>带后端排行榜的表情包跑酷</small>
+        </div>
+      </div>
+
+      <div class="server-pill" id="serverStatus">后端：<strong>检测中</strong></div>
+
+      <div class="leaderboard" id="leaderboard">
+        <div class="rank-row"><span>#</span><span>排行榜加载中</span><strong>0m</strong></div>
+      </div>
+
+      <div class="controls">
+        <div class="key"><b>W / ↑</b><span>跳跃，空中再按二段跳</span></div>
+        <div class="key"><b>Space</b><span>爆冲满了就加速</span></div>
+        <div class="key"><b>S / ↓</b><span>滑铲，空中按会急落</span></div>
+        <div class="key"><b>P</b><span>暂停或继续</span></div>
+        <div class="key"><b>R</b><span>快速重开</span></div>
+      </div>
+
+      <div class="mobile-pad" aria-label="触屏控制">
+        <button type="button" id="slideButton">滑铲</button>
+        <button type="button" id="boostButton">爆冲</button>
+        <button type="button" id="jumpButton">跳跃</button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const canvas = document.querySelector("#game");
+    const ctx = canvas.getContext("2d");
+
+    const ui = {
+      distance: document.querySelector("#distance"),
+      health: document.querySelector("#health"),
+      healthFill: document.querySelector("#healthFill"),
+      fish: document.querySelector("#fish"),
+      combo: document.querySelector("#combo"),
+      boostCharge: document.querySelector("#boostCharge"),
+      dogGap: document.querySelector("#dogGap"),
+      effect: document.querySelector("#effect"),
+      overlay: document.querySelector("#overlay"),
+      overlayTitle: document.querySelector("#overlayTitle"),
+      overlayText: document.querySelector("#overlayText"),
+      menuGrid: document.querySelector("#menuGrid"),
+      playerName: document.querySelector("#playerName"),
+      catSkin: document.querySelector("#catSkin"),
+      dogSkin: document.querySelector("#dogSkin"),
+      mapSelect: document.querySelector("#mapSelect"),
+      startButton: document.querySelector("#startButton"),
+      restartButton: document.querySelector("#restartButton"),
+      menuButton: document.querySelector("#menuButton"),
+      scoreButton: document.querySelector("#scoreButton"),
+      serverStatus: document.querySelector("#serverStatus"),
+      leaderboard: document.querySelector("#leaderboard"),
+      jumpButton: document.querySelector("#jumpButton"),
+      boostButton: document.querySelector("#boostButton"),
+      slideButton: document.querySelector("#slideButton")
+    };
+
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const FLOOR_Y = 612;
+    const PLAYER_X = 292;
+    const GRAVITY = 2600;
+    const JUMP_FORCE = 900;
+    const API_BASE = location.protocol === "file:" ? "" : "";
+    const FISH_BOOST_TARGET = 18;
+    const FISH_BOOST_DURATION = 2.35;
+
+    const MAPS = {
+      market: {
+        name: "海边夜市",
+        sky: ["#121829", "#22385a", "#10505d", "#071015"],
+        glow: "#ffd166",
+        far: "#173c56",
+        mid: "#1f5f68",
+        near: "#10292f",
+        street: "#ffd166",
+        awning: "#ff5b6e",
+        pipe: "#66ffd2",
+        bodyTop: "rgba(255,209,102,0.22)",
+        bodyBottom: "rgba(4,18,22,0.72)"
+      },
+      rooftop: {
+        name: "天台追逐",
+        sky: ["#192238", "#375b70", "#e38f64", "#11141b"],
+        glow: "#ffad66",
+        far: "#27314a",
+        mid: "#263a4b",
+        near: "#111823",
+        street: "#fff7e7",
+        awning: "#57b8ff",
+        pipe: "#bd8cff",
+        bodyTop: "rgba(87,184,255,0.18)",
+        bodyBottom: "rgba(3,7,12,0.72)"
+      },
+      city: {
+        name: "霓虹街区",
+        sky: ["#10191a", "#1e2d25", "#172620", "#0c1011"],
+        glow: "#66ffd2",
+        far: "#10272b",
+        mid: "#0d1d21",
+        near: "#071315",
+        street: "#fff7e7",
+        awning: "#ffd166",
+        pipe: "#66ffd2",
+        bodyTop: "rgba(255,247,231,0.16)",
+        bodyBottom: "rgba(0,0,0,0.55)"
+      },
+      garden: {
+        name: "月光庭院",
+        sky: ["#171b2f", "#24354f", "#315041", "#081011"],
+        glow: "#c7ff8a",
+        far: "#263b52",
+        mid: "#2b604c",
+        near: "#123027",
+        street: "#c7ff8a",
+        awning: "#ffd166",
+        pipe: "#bd8cff",
+        bodyTop: "rgba(199,255,138,0.2)",
+        bodyBottom: "rgba(4,20,12,0.74)"
+      },
+      metro: {
+        name: "地下铁站",
+        sky: ["#0f1118", "#202534", "#26313d", "#080a0d"],
+        glow: "#57b8ff",
+        far: "#1b2430",
+        mid: "#243444",
+        near: "#101720",
+        street: "#57b8ff",
+        awning: "#ffd166",
+        pipe: "#ff5b6e",
+        bodyTop: "rgba(87,184,255,0.18)",
+        bodyBottom: "rgba(2,5,9,0.78)"
+      },
+      bamboo: {
+        name: "竹林雨巷",
+        sky: ["#0f1c1a", "#1f3f34", "#325c43", "#08100d"],
+        glow: "#9dff80",
+        far: "#15352f",
+        mid: "#1f4a39",
+        near: "#0d241d",
+        street: "#9dff80",
+        awning: "#ffd166",
+        pipe: "#66ffd2",
+        bodyTop: "rgba(157,255,128,0.2)",
+        bodyBottom: "rgba(3,17,12,0.76)"
+      },
+      spaceport: {
+        name: "星港轨道",
+        sky: ["#080b18", "#151d3b", "#283860", "#05070e"],
+        glow: "#9fb8ff",
+        far: "#131a35",
+        mid: "#202e54",
+        near: "#0c1124",
+        street: "#9fb8ff",
+        awning: "#ff5b6e",
+        pipe: "#66ffd2",
+        bodyTop: "rgba(159,184,255,0.22)",
+        bodyBottom: "rgba(3,5,14,0.82)"
+      }
+    };
+
+    const CAT_SKINS = {
+      gentleman: {
+        name: "礼帽绅士猫",
+        maxHealth: 4,
+        fur: "#d9a15c",
+        furLight: "#ffe0aa",
+        coat: "#10191f",
+        shirt: "#fff7e7",
+        tie: "#ffd166",
+        accent: "#66ffd2",
+        eyes: "#1b1510",
+        accessory: "hat"
+      },
+      agent: {
+        name: "墨镜特工猫",
+        maxHealth: 3,
+        fur: "#e38a35",
+        furLight: "#ffe0aa",
+        coat: "#080b10",
+        shirt: "#e6f8ff",
+        tie: "#57b8ff",
+        accent: "#66ffd2",
+        eyes: "#24150b",
+        accessory: "glasses"
+      },
+      hoodie: {
+        name: "涂鸦卫衣猫",
+        maxHealth: 5,
+        fur: "#f0b36b",
+        furLight: "#ffe0b8",
+        coat: "#ff5b6e",
+        shirt: "#fff7e7",
+        tie: "#66ffd2",
+        accent: "#ffd166",
+        eyes: "#2a170d",
+        accessory: "hood"
+      },
+      wizard: {
+        name: "星月法师猫",
+        maxHealth: 3,
+        fur: "#d98b3a",
+        furLight: "#ffe5b9",
+        coat: "#271b4b",
+        shirt: "#fff7e7",
+        tie: "#ffd166",
+        accent: "#bd8cff",
+        eyes: "#24150b",
+        accessory: "wizard"
+      },
+      samurai: {
+        name: "竹影武士猫",
+        maxHealth: 4,
+        fur: "#dc9345",
+        furLight: "#ffdfaa",
+        coat: "#172e25",
+        shirt: "#fff7e7",
+        tie: "#9dff80",
+        accent: "#ffd166",
+        eyes: "#24150b",
+        accessory: "samurai"
+      },
+      astronaut: {
+        name: "宇航员猫",
+        maxHealth: 4,
+        fur: "#e7a04d",
+        furLight: "#fff0cc",
+        coat: "#e9f3ff",
+        shirt: "#ffffff",
+        tie: "#57b8ff",
+        accent: "#9fb8ff",
+        eyes: "#24150b",
+        accessory: "helmet"
+      }
+    };
+
+    const DOG_SKINS = {
+      boss: {
+        name: "西装老板狗",
+        fur: "#c99355",
+        furDark: "#6e3e25",
+        muzzle: "#f0c991",
+        coat: "#151a1f",
+        shirt: "#fff7e7",
+        tie: "#57b8ff",
+        accent: "#ffd166",
+        accessory: "tie"
+      },
+      guard: {
+        name: "保镖墨镜狗",
+        fur: "#80604c",
+        furDark: "#2b2019",
+        muzzle: "#c7a184",
+        coat: "#07090d",
+        shirt: "#e6f8ff",
+        tie: "#66ffd2",
+        accent: "#66ffd2",
+        accessory: "glasses"
+      },
+      cyber: {
+        name: "机械霓虹狗",
+        fur: "#9aa4b2",
+        furDark: "#343c48",
+        muzzle: "#dce7f5",
+        coat: "#101a2a",
+        shirt: "#d8f7ff",
+        tie: "#ff5b6e",
+        accent: "#57b8ff",
+        accessory: "visor"
+      },
+      chef: {
+        name: "夜市厨师狗",
+        fur: "#d6a36d",
+        furDark: "#7a4a2d",
+        muzzle: "#ffe0b5",
+        coat: "#fff7e7",
+        shirt: "#fff7e7",
+        tie: "#ff5b6e",
+        accent: "#ffd166",
+        accessory: "chef"
+      }
+    };
+
+    const game = {
+      mode: "menu",
+      time: 0,
+      lastTime: 0,
+      worldX: 0,
+      speed: 430,
+      distance: 0,
+      fish: 0,
+      boostCharge: 0,
+      combo: 1,
+      comboTimer: 0,
+      shields: 0,
+      health: 4,
+      maxHealth: 4,
+      dogPressure: 18,
+      dogMood: 0,
+      slowTimer: 0,
+      invincibleTimer: 0,
+      map: "market",
+      catSkin: "gentleman",
+      dogSkin: "boss",
+      shake: 0,
+      nextPlatformX: 0,
+      nextObstacleX: 980,
+      nextPickupX: 520,
+      nextPadX: 920,
+      platforms: [],
+      obstacles: [],
+      pickups: [],
+      pads: [],
+      particles: [],
+      sparks: [],
+      effects: {
+        speed: 0,
+        magnet: 0,
+        double: 0,
+        slowDog: 0,
+        rocket: 0
+      }
+    };
+
+    const player = {
+      x: PLAYER_X,
+      y: FLOOR_Y - 96,
+      width: 78,
+      height: 82,
+      vy: 0,
+      grounded: true,
+      jumpCount: 0,
+      maxJumps: 2,
+      airJumpsRemaining: 1,
+      slideTimer: 0,
+      hurtTimer: 0,
+      coyoteTimer: 0,
+      jumpBuffer: 0,
+      runPhase: 0
+    };
+
+    function currentMap() {
+      return MAPS[game.map] || MAPS.market;
+    }
+
+    function currentCatSkin() {
+      return CAT_SKINS[game.catSkin] || CAT_SKINS.gentleman;
+    }
+
+    function currentDogSkin() {
+      return DOG_SKINS[game.dogSkin] || DOG_SKINS.boss;
+    }
+
+    function rand(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function shadeColor(hex, amount) {
+      const raw = hex.replace("#", "");
+      const number = parseInt(raw.length === 3 ? raw.split("").map(char => char + char).join("") : raw, 16);
+      const r = clamp((number >> 16) + amount, 0, 255);
+      const g = clamp(((number >> 8) & 255) + amount, 0, 255);
+      const b = clamp((number & 255) + amount, 0, 255);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y;
+    }
+
+    function drawRoundedRect(x, y, w, h, radius) {
+      const r = Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2);
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+      }
+      ctx.fill();
+    }
+
+    function clipRoundedRect(x, y, w, h, radius) {
+      const r = Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2);
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+      }
+      ctx.clip();
+    }
+
+    function strokeRoundedRect(x, y, w, h, radius) {
+      const r = Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2);
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+      }
+      ctx.stroke();
+    }
+
+    function setOverlay(title, text, menuVisible, primaryText = "开始逃跑") {
+      ui.overlayTitle.textContent = title;
+      ui.overlayText.textContent = text;
+      ui.menuGrid.classList.toggle("is-hidden", !menuVisible);
+      ui.startButton.textContent = primaryText;
+      ui.menuButton.classList.toggle("is-hidden", menuVisible);
+      ui.overlay.hidden = false;
+    }
+
+    function updateUi() {
+      ui.distance.textContent = `${Math.floor(game.distance)}m`;
+      ui.health.textContent = `${Math.max(0, game.health)}/${game.maxHealth}`;
+      ui.healthFill.style.width = `${clamp(game.health / Math.max(1, game.maxHealth), 0, 1) * 100}%`;
+      ui.fish.textContent = game.fish;
+      ui.combo.textContent = `x${game.combo}`;
+      ui.boostCharge.textContent = game.boostCharge >= FISH_BOOST_TARGET ? "可用" : `${game.boostCharge}/${FISH_BOOST_TARGET}`;
+      ui.dogGap.textContent = game.dogPressure > 88 ? "贴脸" : game.dogPressure > 62 ? "很近" : game.dogPressure > 34 ? "靠近" : "安全";
+      const effects = [];
+      if (game.effects.speed > 0) effects.push("冲刺");
+      if (game.effects.magnet > 0) effects.push("吸鱼");
+      if (game.effects.double > 0) effects.push("双倍");
+      if (game.effects.slowDog > 0) effects.push("定狗");
+      if (game.effects.rocket > 0) effects.push("火箭");
+      if (game.slowTimer > 0) effects.push("慢速");
+      if (game.shields > 0) effects.push(`护盾${game.shields}`);
+      ui.effect.textContent = effects.length ? effects.join("+") : "无";
+    }
+
+    function createWorld() {
+      game.platforms = [
+        { x: -260, y: FLOOR_Y, w: 1260, h: 46, kind: "street" },
+        { x: 1090, y: FLOOR_Y - 88, w: 360, h: 34, kind: "awning" },
+        { x: 1580, y: FLOOR_Y, w: 560, h: 46, kind: "street" }
+      ];
+      game.obstacles = [];
+      game.pickups = [];
+      game.pads = [];
+      game.particles = [];
+      game.sparks = [];
+      game.nextPlatformX = 2160;
+      game.nextObstacleX = 980;
+      game.nextPickupX = 520;
+      game.nextPadX = 900;
+    }
+
+    function resetGame() {
+      game.mode = "running";
+      game.map = ui.mapSelect.value || "market";
+      game.catSkin = ui.catSkin.value || "gentleman";
+      game.dogSkin = ui.dogSkin.value || "boss";
+      const catSkin = currentCatSkin();
+      game.time = 0;
+      game.lastTime = performance.now();
+      game.worldX = 0;
+      game.speed = 430;
+      game.distance = 0;
+      game.fish = 0;
+      game.boostCharge = 0;
+      game.combo = 1;
+      game.comboTimer = 0;
+      game.shields = 0;
+      game.maxHealth = catSkin.maxHealth;
+      game.health = catSkin.maxHealth;
+      game.dogPressure = 18;
+      game.dogMood = 0;
+      game.slowTimer = 0;
+      game.invincibleTimer = 0;
+      game.shake = 0;
+      game.effects.speed = 0;
+      game.effects.magnet = 0;
+      game.effects.double = 0;
+      game.effects.slowDog = 0;
+      game.effects.rocket = 0;
+
+      player.x = PLAYER_X;
+      player.y = FLOOR_Y - player.height;
+      player.vy = 0;
+      player.grounded = true;
+      player.jumpCount = 0;
+      player.airJumpsRemaining = player.maxJumps - 1;
+      player.slideTimer = 0;
+      player.hurtTimer = 0;
+      player.coyoteTimer = 0.09;
+      player.jumpBuffer = 0;
+      player.runPhase = 0;
+
+      createWorld();
+      ui.overlay.hidden = true;
+      updateUi();
+      requestAnimationFrame(loop);
+    }
+
+    function endGame(reason) {
+      game.mode = "ended";
+      updateUi();
+      const score = {
+        name: normalizeName(ui.playerName.value),
+        distance: Math.floor(game.distance),
+        fish: game.fish,
+        combo: game.combo,
+        reason,
+        skin: game.catSkin
+      };
+      submitScore(score);
+      setOverlay("被大狗追上了", `本局跑了 ${score.distance}m，捡到 ${score.fish} 条小鱼干。${reason}`, false, "再跑一次");
+    }
+
+    function normalizeName(value) {
+      const name = String(value || "").trim().slice(0, 18);
+      return name || "匿名耄耋";
+    }
+
+    function pauseToggle() {
+      if (game.mode === "running") {
+        game.mode = "paused";
+        setOverlay("暂停", "继续跑，或者回到菜单换角色和地图。撞障碍会减速并让大狗靠近，血条清零就结束。", false, "继续跑");
+      } else if (game.mode === "paused") {
+        game.mode = "running";
+        game.lastTime = performance.now();
+        ui.overlay.hidden = true;
+        requestAnimationFrame(loop);
+      }
+    }
+
+    function addParticles(x, y, color, amount = 12, power = 260) {
+      for (let i = 0; i < amount; i += 1) {
+        const angle = rand(-Math.PI, Math.PI);
+        const speed = rand(power * 0.25, power);
+        game.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          radius: rand(2, 5.5),
+          color,
+          age: 0,
+          life: rand(0.28, 0.74)
+        });
+      }
+    }
+
+    function spawnPlatforms() {
+      const lookAhead = game.worldX + WIDTH + 520;
+      while (game.nextPlatformX < lookAhead) {
+        const difficulty = clamp(game.distance / 950, 0, 1);
+        const gap = rand(120, 250 + difficulty * 140);
+        const width = rand(250 - difficulty * 40, 590 - difficulty * 130);
+        const level = Math.floor(rand(0, 3.8));
+        const y = FLOOR_Y - [0, 76, 138, 192][level];
+        game.nextPlatformX += gap;
+        game.platforms.push({
+          x: game.nextPlatformX,
+          y,
+          w: width,
+          h: level === 0 ? 46 : 34,
+          kind: level === 0 ? "street" : "awning"
+        });
+        game.nextPlatformX += width;
+
+        if (Math.random() < 0.38) {
+          game.platforms.push({
+            x: game.nextPlatformX - width * rand(0.5, 0.7),
+            y: clamp(y - rand(86, 146), 250, FLOOR_Y - 100),
+            w: rand(150, 245),
+            h: 28,
+            kind: "pipe"
+          });
+        }
+      }
+      game.platforms = game.platforms.filter(platform => platform.x + platform.w > game.worldX - 420);
+    }
+
+    function spawnObstacles() {
+      const lookAhead = game.worldX + WIDTH + 320;
+      while (game.nextObstacleX < lookAhead) {
+        const platform = game.platforms.find(item =>
+          item.x < game.nextObstacleX &&
+          item.x + item.w > game.nextObstacleX + 90 &&
+          item.w > 170
+        );
+        if (platform) {
+          const roll = Math.random();
+          if (roll < 0.38) {
+            game.obstacles.push({ type: "box", x: game.nextObstacleX, y: platform.y - 58, w: 48, h: 58, hit: false });
+          } else if (roll < 0.68) {
+            game.obstacles.push({ type: "low", x: game.nextObstacleX, y: platform.y - 128, w: 92, h: 34, hit: false });
+          } else {
+            game.obstacles.push({ type: "cone", x: game.nextObstacleX, y: platform.y - 34, w: 86, h: 34, hit: false });
+          }
+        }
+        const obstacleGapMin = 460 - clamp(game.distance / 80, 0, 80);
+        const obstacleGapMax = 780 - clamp(game.distance / 65, 0, 120);
+        game.nextObstacleX += rand(obstacleGapMin, obstacleGapMax);
+      }
+      game.obstacles = game.obstacles.filter(item => item.x + item.w > game.worldX - 300);
+    }
+
+    function spawnPickups() {
+      const lookAhead = game.worldX + WIDTH + 360;
+      while (game.nextPickupX < lookAhead) {
+        const platform = game.platforms.find(item =>
+          item.x < game.nextPickupX &&
+          item.x + item.w > game.nextPickupX + 180
+        );
+        if (platform) {
+          const arc = Math.random() < 0.52;
+          const count = arc ? 7 : 5;
+          const baseY = platform.y - (arc ? rand(116, 176) : rand(70, 116));
+          for (let i = 0; i < count; i += 1) {
+            game.pickups.push({
+              type: "fish",
+              x: game.nextPickupX + i * 38,
+              y: baseY - (arc ? Math.sin((i / (count - 1)) * Math.PI) * 58 : 0),
+              r: 14,
+              taken: false
+            });
+          }
+          if (Math.random() < 0.34) {
+            const powers = ["magnet", "double", "dash", "shield", "slowDog", "rocket"];
+            game.pickups.push({
+              type: powers[Math.floor(Math.random() * powers.length)],
+              x: game.nextPickupX + count * 44 + 50,
+              y: platform.y - rand(105, 180),
+              r: 18,
+              taken: false
+            });
+          }
+        }
+        game.nextPickupX += rand(420, 720);
+      }
+      game.pickups = game.pickups.filter(item => item.x + item.r > game.worldX - 240 && !item.taken);
+    }
+
+    function spawnPads() {
+      const lookAhead = game.worldX + WIDTH + 420;
+      while (game.nextPadX < lookAhead) {
+        const platform = game.platforms.find(item =>
+          item.x < game.nextPadX &&
+          item.x + item.w > game.nextPadX + 150 &&
+          item.w > 240
+        );
+        if (platform && Math.random() < 0.32) {
+          const type = Math.random() < 0.3 ? "spring" : "boost";
+          game.pads.push({
+            type,
+            x: game.nextPadX,
+            y: platform.y - 12,
+            w: type === "spring" ? 82 : 130,
+            h: 14,
+            used: false
+          });
+        }
+        game.nextPadX += rand(720, 1120);
+      }
+      game.pads = game.pads.filter(pad => pad.x + pad.w > game.worldX - 260);
+    }
+
+    function platformUnder(width) {
+      const localX = player.x + game.worldX;
+      return game.platforms
+        .filter(platform => localX + width > platform.x && localX - width < platform.x + platform.w)
+        .sort((a, b) => a.y - b.y);
+    }
+
+    function playerBounds() {
+      const sliding = player.slideTimer > 0;
+      const h = sliding ? 42 : player.height;
+      const w = sliding ? 92 : player.width;
+      return {
+        x: player.x - w / 2,
+        y: player.y + player.height - h,
+        w,
+        h
+      };
+    }
+
+    function requestJump() {
+      player.jumpBuffer = 0.14;
+    }
+
+    function startSlide() {
+      if (player.grounded) {
+        player.slideTimer = 0.46;
+        addParticles(player.x - 24, player.y + player.height - 8, "#66ffd2", 6, 150);
+      } else {
+        player.vy = Math.max(player.vy, 760);
+      }
+    }
+
+    function performJump() {
+      const canGroundJump = player.grounded || player.coyoteTimer > 0;
+      const canAirJump = !canGroundJump && player.airJumpsRemaining > 0;
+      if (!canGroundJump && !canAirJump) return;
+      player.vy = canGroundJump ? -JUMP_FORCE : -JUMP_FORCE * 0.86;
+      if (canGroundJump) {
+        player.jumpCount = 1;
+        player.airJumpsRemaining = player.maxJumps - 1;
+      } else {
+        player.jumpCount += 1;
+        player.airJumpsRemaining -= 1;
+      }
+      player.grounded = false;
+      player.coyoteTimer = 0;
+      player.jumpBuffer = 0;
+      player.slideTimer = 0;
+      addParticles(player.x - 18, player.y + player.height - 8, canGroundJump ? "#ffd166" : "#bd8cff", 14, 260);
+    }
+
+    function triggerFishBoost() {
+      if (game.boostCharge < FISH_BOOST_TARGET) return false;
+      game.boostCharge -= FISH_BOOST_TARGET;
+      game.effects.speed = Math.max(game.effects.speed, FISH_BOOST_DURATION);
+      game.effects.rocket = Math.max(game.effects.rocket, 1.2);
+      game.speed = Math.min(980, game.speed + 260);
+      game.dogPressure = Math.max(8, game.dogPressure - 18);
+      game.shake = Math.max(game.shake, 10);
+      addParticles(player.x - 42, player.y + player.height - 18, "#ffd166", 44, 680);
+      addParticles(player.x - 24, player.y + 38, "#57b8ff", 24, 520);
+      updateUi();
+      return true;
+    }
+
+    function applyPickup(type, x, y) {
+      if (type === "magnet") {
+        game.effects.magnet = Math.max(game.effects.magnet, 6);
+        addParticles(x, y, "#66ffd2", 24, 330);
+      } else if (type === "double") {
+        game.effects.double = Math.max(game.effects.double, 7);
+        addParticles(x, y, "#ffd166", 24, 330);
+      } else if (type === "dash") {
+        game.effects.speed = Math.max(game.effects.speed, 2);
+        game.speed = Math.min(900, game.speed + 190);
+        addParticles(player.x - 36, player.y + player.height - 18, "#57b8ff", 32, 540);
+      } else if (type === "shield") {
+        game.shields = Math.min(3, game.shields + 1);
+        addParticles(x, y, "#fff7e7", 30, 320);
+      } else if (type === "slowDog") {
+        game.effects.slowDog = Math.max(game.effects.slowDog, 4.5);
+        game.dogPressure = Math.max(6, game.dogPressure - 16);
+        game.dogMood = -1;
+        addParticles(x, y, "#bd8cff", 32, 360);
+      } else if (type === "rocket") {
+        game.effects.rocket = Math.max(game.effects.rocket, 2.7);
+        game.effects.speed = Math.max(game.effects.speed, 3.1);
+        game.speed = Math.min(1020, game.speed + 260);
+        game.dogPressure = Math.max(6, game.dogPressure - 10);
+        addParticles(player.x - 46, player.y + player.height - 20, "#ff5b6e", 42, 650);
+      }
+    }
+
+    function hurtDog(amount, reason) {
+      if (game.mode !== "running" || game.invincibleTimer > 0) return;
+      if (game.shields > 0) {
+        game.shields -= 1;
+        player.hurtTimer = 0.55;
+        game.invincibleTimer = 0.55;
+        game.slowTimer = Math.max(game.slowTimer, 0.8);
+        game.speed = Math.max(320, game.speed - 90);
+        game.shake = 10;
+        game.dogMood = 1;
+        game.combo = Math.max(1, Math.floor(game.combo / 2));
+        game.dogPressure = Math.min(82, game.dogPressure + amount * 0.35);
+        addParticles(player.x, player.y + 44, "#fff7e7", 36, 500);
+        updateUi();
+        return;
+      }
+      player.hurtTimer = 0.95;
+      game.invincibleTimer = 1.05;
+      game.slowTimer = Math.max(game.slowTimer, 1.35);
+      game.health = Math.max(0, game.health - 1);
+      game.speed = Math.max(280, game.speed - 160);
+      game.dogPressure = Math.min(96, game.dogPressure + amount);
+      game.combo = 1;
+      game.comboTimer = 0;
+      game.shake = 18;
+      game.dogMood = 1;
+      addParticles(player.x, player.y + 42, "#ff5b6e", 28, 430);
+      if (game.health <= 0) {
+        updateUi();
+        endGame(`血量耗尽，${reason}`);
+        return;
+      }
+      updateUi();
+    }
+
+    function findRescuePlatform() {
+      const targetX = game.worldX + player.x;
+      const candidates = game.platforms
+        .filter(platform =>
+          targetX > platform.x + 56 &&
+          targetX < platform.x + platform.w - 56 &&
+          platform.y <= FLOOR_Y + 8
+        )
+        .sort((a, b) => a.y - b.y);
+      if (candidates.length) return candidates[0];
+
+      const rescue = {
+        x: targetX - 360,
+        y: FLOOR_Y,
+        w: 820,
+        h: 46,
+        kind: "street",
+        rescue: true
+      };
+      game.platforms.push(rescue);
+      game.nextPlatformX = Math.max(game.nextPlatformX, rescue.x + rescue.w + 260);
+      return rescue;
+    }
+
+    function rescuePlayer(reason) {
+      hurtDog(22, reason);
+      if (game.mode !== "running") return;
+      const platform = findRescuePlatform();
+      player.x = PLAYER_X;
+      player.y = platform.y - player.height;
+      player.vy = 0;
+      player.grounded = true;
+      player.jumpCount = 0;
+      player.airJumpsRemaining = player.maxJumps - 1;
+      player.coyoteTimer = 0.09;
+      player.jumpBuffer = 0;
+      player.slideTimer = 0;
+      game.invincibleTimer = Math.max(game.invincibleTimer, 1.15);
+      game.slowTimer = Math.max(game.slowTimer, 0.9);
+      game.dogPressure = Math.min(90, game.dogPressure + 10);
+      game.shake = Math.max(game.shake, 16);
+      addParticles(player.x, player.y + player.height - 4, "#ffd166", 30, 380);
+    }
+
+    function updatePlayer(delta) {
+      player.hurtTimer = Math.max(0, player.hurtTimer - delta);
+      player.slideTimer = Math.max(0, player.slideTimer - delta);
+      player.runPhase += delta * (8 + game.speed / 82);
+      if (player.jumpBuffer > 0) performJump();
+      player.jumpBuffer = Math.max(0, player.jumpBuffer - delta);
+      player.vy += GRAVITY * delta;
+      player.y += player.vy * delta;
+
+      let landed = false;
+      const bounds = playerBounds();
+      const feetWorldX = game.worldX + player.x;
+      for (const platform of platformUnder(bounds.w / 2 - 4)) {
+        const previousBottom = bounds.y + bounds.h - player.vy * delta;
+        const currentBottom = bounds.y + bounds.h;
+        const withinX = feetWorldX + bounds.w / 2 > platform.x + 8 &&
+          feetWorldX - bounds.w / 2 < platform.x + platform.w - 8;
+        if (withinX && player.vy >= 0 && previousBottom <= platform.y + 10 && currentBottom >= platform.y) {
+          player.y = platform.y - player.height;
+          player.vy = 0;
+          landed = true;
+          break;
+        }
+      }
+      if (landed) {
+        if (!player.grounded) addParticles(player.x - 24, player.y + player.height - 4, "#fff7e7", 8, 150);
+        player.grounded = true;
+        player.jumpCount = 0;
+        player.airJumpsRemaining = player.maxJumps - 1;
+        player.coyoteTimer = 0.09;
+      } else if (player.grounded) {
+        player.grounded = false;
+        player.coyoteTimer = 0.09;
+      } else {
+        player.coyoteTimer = Math.max(0, player.coyoteTimer - delta);
+        if (player.coyoteTimer === 0 && player.jumpCount === 0) player.jumpCount = 1;
+      }
+      if (player.y > HEIGHT + 120) {
+        rescuePlayer("踩空了，大狗一个滑铲贴上来。");
+      }
+    }
+
+    function updateCollisions() {
+      const bounds = playerBounds();
+      const playerWorld = {
+        x: game.worldX + bounds.x,
+        y: bounds.y,
+        w: bounds.w,
+        h: bounds.h
+      };
+
+      for (const pad of game.pads) {
+        if (pad.used) continue;
+        if (rectsOverlap(playerWorld, { x: pad.x, y: pad.y, w: pad.w, h: pad.h + 10 }) && player.vy >= -140) {
+          pad.used = true;
+          if (pad.type === "spring") {
+            player.vy = -JUMP_FORCE * 1.14;
+            player.grounded = false;
+            player.jumpCount = 1;
+            player.airJumpsRemaining = player.maxJumps - 1;
+            addParticles(player.x, player.y + player.height - 5, "#bd8cff", 28, 430);
+          } else {
+            game.effects.speed = Math.max(game.effects.speed, 1.6);
+            game.speed = Math.min(900, game.speed + 220);
+            addParticles(player.x - 38, player.y + player.height - 8, "#66ffd2", 34, 560);
+          }
+        }
+      }
+
+      for (const obstacle of game.obstacles) {
+        if (obstacle.hit) continue;
+        const box = {
+          x: obstacle.x + (obstacle.type === "cone" ? 8 : 0),
+          y: obstacle.y + (obstacle.type === "low" ? 5 : 0),
+          w: obstacle.w - (obstacle.type === "cone" ? 16 : 0),
+          h: obstacle.h - (obstacle.type === "low" ? 8 : 0)
+        };
+        if (rectsOverlap(playerWorld, box)) {
+          obstacle.hit = true;
+          hurtDog(12, obstacle.type === "low" ? "没滑过去，大狗笑得更近了。" : "撞到路障，大狗冲刺了一段。");
+        }
+      }
+
+      for (const pickup of game.pickups) {
+        if (pickup.taken) continue;
+        const box = { x: pickup.x - pickup.r, y: pickup.y - pickup.r, w: pickup.r * 2, h: pickup.r * 2 };
+        if (rectsOverlap(playerWorld, box)) {
+          pickup.taken = true;
+          if (pickup.type === "fish") {
+            const multiplier = game.effects.double > 0 ? 2 : 1;
+            const gain = game.combo * multiplier;
+            game.fish += gain;
+            game.boostCharge = Math.min(FISH_BOOST_TARGET, game.boostCharge + gain);
+            game.combo = Math.min(9, game.combo + 1);
+            game.comboTimer = 2.2;
+            game.dogPressure = Math.max(8, game.dogPressure - 1.2);
+            addParticles(pickup.x - game.worldX, pickup.y, "#ffd166", 10, 220);
+          } else {
+            applyPickup(pickup.type, pickup.x - game.worldX, pickup.y);
+          }
+          updateUi();
+        }
+      }
+    }
+
+    function updateEffects(delta) {
+      game.effects.speed = Math.max(0, game.effects.speed - delta);
+      game.effects.magnet = Math.max(0, game.effects.magnet - delta);
+      game.effects.double = Math.max(0, game.effects.double - delta);
+      game.effects.slowDog = Math.max(0, game.effects.slowDog - delta);
+      game.effects.rocket = Math.max(0, game.effects.rocket - delta);
+      if (game.effects.magnet > 0) {
+        for (const pickup of game.pickups) {
+          if (pickup.taken || pickup.type !== "fish") continue;
+          const dx = game.worldX + player.x - pickup.x;
+          const dy = player.y + 44 - pickup.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance < 265) {
+            const pull = clamp(1 - distance / 265, 0.18, 0.9);
+            pickup.x += dx * pull * delta * 5.4;
+            pickup.y += dy * pull * delta * 5.4;
+          }
+        }
+      }
+    }
+
+    function updateParticles(delta) {
+      for (let i = game.particles.length - 1; i >= 0; i -= 1) {
+        const p = game.particles[i];
+        p.age += delta;
+        p.vy += 760 * delta;
+        p.x += p.vx * delta;
+        p.y += p.vy * delta;
+        if (p.age >= p.life) game.particles.splice(i, 1);
+      }
+      for (let i = game.sparks.length - 1; i >= 0; i -= 1) {
+        const spark = game.sparks[i];
+        spark.age += delta;
+        spark.x -= spark.speed * delta;
+        if (spark.age >= spark.life || spark.x < -spark.len) game.sparks.splice(i, 1);
+      }
+    }
+
+    function addSpeedSparks(delta) {
+      if (Math.random() < delta * (game.effects.speed > 0 ? 18 : 7)) {
+        game.sparks.push({
+          x: WIDTH + rand(20, 120),
+          y: rand(110, FLOOR_Y - 50),
+          len: rand(40, 130),
+          speed: rand(740, 1150),
+          color: Math.random() > 0.5 ? "#66ffd2" : "#ffd166",
+          age: 0,
+          life: rand(0.18, 0.34)
+        });
+      }
+    }
+
+    function update(delta) {
+      if (game.health <= 0) {
+        endGame("血量耗尽。");
+        return;
+      }
+      game.time += delta;
+      updateEffects(delta);
+      const effectBoost = game.effects.rocket > 0 ? 1.56 : game.effects.speed > 0 ? 1.32 : 1;
+      const slowPenalty = game.slowTimer > 0 ? 0.72 : 1;
+      const speedCap = game.effects.rocket > 0 ? 980 : game.effects.speed > 0 ? 910 : 850;
+      game.speed = Math.min(speedCap, game.speed + delta * (game.slowTimer > 0 ? 26 : 12));
+      game.worldX += game.speed * effectBoost * slowPenalty * delta;
+      game.distance = game.worldX / 10;
+      game.comboTimer = Math.max(0, game.comboTimer - delta);
+      if (game.comboTimer === 0) game.combo = 1;
+      game.slowTimer = Math.max(0, game.slowTimer - delta);
+      game.invincibleTimer = Math.max(0, game.invincibleTimer - delta);
+      const dogRecover = game.effects.slowDog > 0 ? 11 : game.effects.speed > 0 || game.effects.rocket > 0 ? 10 : 6.2;
+      game.dogPressure -= delta * dogRecover;
+      game.dogPressure = clamp(game.dogPressure, 0, 105);
+      game.dogMood = Math.max(0, game.dogMood - delta * 1.6);
+      game.shake = Math.max(0, game.shake - delta * 42);
+      if (game.dogPressure >= 100) {
+        hurtDog(0, "大狗贴脸了，耄耋被迫下班。");
+        return;
+      }
+
+      spawnPlatforms();
+      spawnObstacles();
+      spawnPickups();
+      spawnPads();
+      updatePlayer(delta);
+      updateCollisions();
+      updateParticles(delta);
+      addSpeedSparks(delta);
+      updateUi();
+    }
+
+    function screenX(worldX) {
+      return worldX - game.worldX;
+    }
+
+    function drawBackground() {
+      const map = currentMap();
+      const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      gradient.addColorStop(0, map.sky[0]);
+      gradient.addColorStop(0.42, map.sky[1]);
+      gradient.addColorStop(0.72, map.sky[2]);
+      gradient.addColorStop(1, map.sky[3]);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      if (game.map === "market") drawMarketDetails(map);
+      if (game.map === "rooftop") drawRooftopDetails(map);
+      if (game.map === "garden") drawGardenDetails(map);
+      if (game.map === "metro") drawMetroDetails(map);
+      if (game.map === "bamboo") drawBambooDetails(map);
+      if (game.map === "spaceport") drawSpaceportDetails(map);
+
+      drawCityLayer(0.18, 410, map.far, 90, map.glow);
+      drawCityLayer(0.36, 510, map.mid, 130, map.glow);
+      drawCityLayer(0.58, 578, map.near, 180, map.glow);
+
+      for (const spark of game.sparks) {
+        const alpha = 1 - spark.age / spark.life;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = spark.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(spark.x, spark.y);
+        ctx.lineTo(spark.x + spark.len, spark.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawMarketDetails(map) {
+      ctx.save();
+      const moonX = 1030 - (game.worldX * 0.035) % 1500;
+      ctx.fillStyle = "rgba(255,247,231,0.8)";
+      ctx.beginPath();
+      ctx.arc(moonX, 92, 35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(102,255,210,0.18)";
+      for (let x = -(game.worldX * 0.22) % 150 - 150; x < WIDTH + 150; x += 150) {
+        ctx.beginPath();
+        ctx.ellipse(x, 584 + Math.sin((x + game.time * 60) * 0.02) * 7, 62, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = map.glow;
+      for (let x = -(game.worldX * 0.48) % 240 - 80; x < WIDTH + 120; x += 240) {
+        ctx.fillRect(x, 318, 72, 8);
+        ctx.fillRect(x + 18, 326, 36, 60);
+      }
+      ctx.restore();
+    }
+
+    function drawRooftopDetails(map) {
+      ctx.save();
+      const sunX = 980 - (game.worldX * 0.025) % 1400;
+      const sun = ctx.createRadialGradient(sunX, 120, 8, sunX, 120, 130);
+      sun.addColorStop(0, "rgba(255,209,102,0.62)");
+      sun.addColorStop(1, "rgba(255,209,102,0)");
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, WIDTH, 280);
+      ctx.strokeStyle = "rgba(255,247,231,0.28)";
+      ctx.lineWidth = 4;
+      for (let x = -(game.worldX * 0.5) % 180 - 180; x < WIDTH + 180; x += 180) {
+        ctx.beginPath();
+        ctx.moveTo(x, 575);
+        ctx.lineTo(x + 70, 528);
+        ctx.lineTo(x + 145, 575);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawGardenDetails(map) {
+      ctx.save();
+      ctx.fillStyle = "rgba(199,255,138,0.16)";
+      for (let x = -(game.worldX * 0.28) % 130 - 130; x < WIDTH + 130; x += 130) {
+        ctx.beginPath();
+        ctx.ellipse(x, 582, 44, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x - 3, 520, 6, 64);
+        ctx.beginPath();
+        ctx.ellipse(x - 18, 528, 22, 34, -0.5, 0, Math.PI * 2);
+        ctx.ellipse(x + 18, 532, 25, 34, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#ffd166";
+      for (let i = 0; i < 20; i += 1) {
+        const x = (i * 97 - game.worldX * 0.16) % (WIDTH + 120);
+        const y = 120 + Math.sin(game.time * 1.4 + i) * 60 + (i % 5) * 42;
+        ctx.globalAlpha = 0.35 + (i % 3) * 0.18;
+        ctx.beginPath();
+        ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    function drawMetroDetails(map) {
+      ctx.save();
+      ctx.fillStyle = "rgba(87,184,255,0.16)";
+      for (let x = -(game.worldX * 0.32) % 220 - 220; x < WIDTH + 220; x += 220) {
+        drawRoundedRect(x, 158, 150, 38, 6);
+        ctx.fillStyle = "#57b8ff";
+        ctx.fillRect(x + 18, 172, 114, 5);
+        ctx.fillStyle = "rgba(87,184,255,0.16)";
+        ctx.fillRect(x + 72, 196, 6, 360);
+      }
+      ctx.strokeStyle = "rgba(255,209,102,0.24)";
+      ctx.lineWidth = 5;
+      for (let y = 500; y < 620; y += 30) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WIDTH, y - 16);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBambooDetails(map) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(157,255,128,0.22)";
+      ctx.lineWidth = 7;
+      for (let x = -(game.worldX * 0.24) % 95 - 95; x < WIDTH + 95; x += 95) {
+        ctx.beginPath();
+        ctx.moveTo(x, 160);
+        ctx.lineTo(x + Math.sin(x) * 12, 610);
+        ctx.stroke();
+        for (let y = 210; y < 570; y += 70) {
+          ctx.fillStyle = "rgba(157,255,128,0.16)";
+          ctx.beginPath();
+          ctx.ellipse(x - 16, y, 28, 7, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(x + 19, y + 18, 28, 7, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.strokeStyle = "rgba(255,247,231,0.18)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 28; i += 1) {
+        const x = (i * 57 - game.worldX * 0.7) % (WIDTH + 80);
+        ctx.beginPath();
+        ctx.moveTo(x, 80 + (i % 8) * 54);
+        ctx.lineTo(x - 24, 130 + (i % 8) * 54);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawSpaceportDetails(map) {
+      ctx.save();
+      ctx.fillStyle = "rgba(159,184,255,0.26)";
+      for (let i = 0; i < 34; i += 1) {
+        const x = (i * 83 - game.worldX * 0.08) % (WIDTH + 120);
+        const y = 46 + (i * 37) % 310;
+        ctx.beginPath();
+        ctx.arc(x, y, i % 5 === 0 ? 2.8 : 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(102,255,210,0.28)";
+      ctx.lineWidth = 4;
+      for (let x = -(game.worldX * 0.38) % 260 - 260; x < WIDTH + 260; x += 260) {
+        ctx.beginPath();
+        ctx.moveTo(x, 560);
+        ctx.bezierCurveTo(x + 90, 510, x + 180, 610, x + 260, 548);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,91,110,0.18)";
+        drawRoundedRect(x + 70, 240, 98, 190, 10);
+        ctx.fillStyle = "#66ffd2";
+        ctx.fillRect(x + 91, 258, 56, 6);
+      }
+      ctx.restore();
+    }
+
+    function drawCityLayer(parallax, baseY, color, spacing, windowColor) {
+      ctx.save();
+      ctx.fillStyle = color;
+      const offset = -(game.worldX * parallax) % spacing;
+      for (let x = offset - spacing; x < WIDTH + spacing; x += spacing) {
+        const seed = Math.sin((x + game.worldX * parallax) * 0.011) * 0.5 + 0.5;
+        const w = 48 + seed * 54;
+        const h = 90 + seed * 185;
+        ctx.fillRect(x, baseY - h, w, h);
+        ctx.fillStyle = `${windowColor}29`;
+        for (let wy = baseY - h + 20; wy < baseY - 18; wy += 34) {
+          if ((Math.sin((x + wy) * 0.13) + 1) > 1.58) ctx.fillRect(x + 12, wy, 8, 10);
+        }
+        ctx.fillStyle = color;
+      }
+      ctx.restore();
+    }
+
+    function drawPlatforms() {
+      const map = currentMap();
+      for (const platform of game.platforms) {
+        const x = screenX(platform.x);
+        if (x > WIDTH + 120 || x + platform.w < -120) continue;
+        const topColor = platform.kind === "pipe" ? map.pipe : platform.kind === "awning" ? map.awning : map.street;
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+        ctx.fillRect(x + 8, platform.y + platform.h, platform.w, 22);
+        const body = ctx.createLinearGradient(0, platform.y, 0, platform.y + platform.h);
+        body.addColorStop(0, platform.kind === "pipe" ? `${map.pipe}38` : map.bodyTop);
+        body.addColorStop(1, map.bodyBottom);
+        ctx.fillStyle = body;
+        drawRoundedRect(x, platform.y, platform.w, platform.h, 7);
+        ctx.fillStyle = topColor;
+        ctx.shadowColor = topColor;
+        ctx.shadowBlur = 16;
+        ctx.fillRect(x, platform.y, platform.w, 5);
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      }
+    }
+
+    function drawPads() {
+      for (const pad of game.pads) {
+        const x = screenX(pad.x);
+        if (x > WIDTH + 100 || x + pad.w < -100) continue;
+        const color = pad.type === "spring" ? "#bd8cff" : "#66ffd2";
+        ctx.save();
+        ctx.globalAlpha = pad.used ? 0.35 : 1;
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 18;
+        drawRoundedRect(x, pad.y, pad.w, pad.h, 7);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(7, 16, 18, 0.78)";
+        for (let i = 0; i < 4; i += 1) {
+          ctx.beginPath();
+          ctx.moveTo(x + 18 + i * 26, pad.y + 3);
+          ctx.lineTo(x + 30 + i * 26, pad.y + pad.h / 2);
+          ctx.lineTo(x + 18 + i * 26, pad.y + pad.h - 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawPickups() {
+      for (const pickup of game.pickups) {
+        if (pickup.taken) continue;
+        const x = screenX(pickup.x);
+        if (x < -80 || x > WIDTH + 80) continue;
+        if (pickup.type === "fish") drawFish(x, pickup.y, pickup.r);
+        else drawPower(x, pickup.y, pickup);
+      }
+    }
+
+    function drawFish(x, y, r) {
+      const pulse = Math.sin(game.time * 8 + x * 0.04) * 0.12 + 1;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(pulse, 1);
+      ctx.fillStyle = "#ffd166";
+      ctx.shadowColor = "#ffd166";
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r + 3, r * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(r + 2, 0);
+      ctx.lineTo(r + 16, -9);
+      ctx.lineTo(r + 16, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#231708";
+      ctx.beginPath();
+      ctx.arc(-7, -2, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPower(x, y, pickup) {
+      const styles = {
+        magnet: { color: "#66ffd2", label: "吸" },
+        double: { color: "#ffd166", label: "2" },
+        dash: { color: "#57b8ff", label: "冲" },
+        shield: { color: "#fff7e7", label: "盾" },
+        slowDog: { color: "#bd8cff", label: "定" },
+        rocket: { color: "#ff5b6e", label: "火" }
+      };
+      const style = styles[pickup.type] || styles.dash;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = `${style.color}33`;
+      ctx.strokeStyle = style.color;
+      ctx.lineWidth = 4;
+      ctx.shadowColor = style.color;
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.arc(0, 0, pickup.r + 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = style.color;
+      ctx.font = "900 17px Bahnschrift, Microsoft YaHei, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(style.label, 0, 1);
+      ctx.restore();
+    }
+
+    function drawSuitBody(cx, feetY, scale, options = {}) {
+      const run = options.run || 0;
+      const pose = options.pose || "run";
+      const coat = options.coat || "#11191d";
+      const shirt = options.shirt || "#fff7e7";
+      const tie = options.tie || "#ff5b6e";
+      const accent = options.accent || "#ffd166";
+      const outfit = options.outfit || "suit";
+      const alpha = options.alpha == null ? 1 : options.alpha;
+      const wobble = Math.sin(run) * scale * 1.4;
+      const legSwing = Math.sin(run) * scale * 8;
+      const bodyW = scale * 52;
+      const bodyH = scale * 70;
+      const bodyX = cx - bodyW / 2;
+      const bodyY = feetY - bodyH;
+
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.strokeStyle = coat;
+      ctx.lineWidth = scale * 10;
+      ctx.beginPath();
+      ctx.moveTo(cx - scale * 24, bodyY + scale * 24);
+      ctx.lineTo(cx - scale * 42, bodyY + scale * 48 + wobble);
+      ctx.moveTo(cx + scale * 24, bodyY + scale * 24);
+      ctx.lineTo(cx + scale * 39, bodyY + scale * 47 - wobble);
+      ctx.stroke();
+
+      if (outfit === "astronaut") {
+        ctx.fillStyle = coat;
+        drawRoundedRect(bodyX - scale * 5, bodyY - scale * 2, bodyW + scale * 10, bodyH + scale * 4, scale * 16);
+        ctx.fillStyle = "#172038";
+        drawRoundedRect(cx - scale * 16, bodyY + scale * 18, scale * 32, scale * 22, scale * 7);
+        ctx.fillStyle = accent;
+        ctx.fillRect(cx - scale * 10, bodyY + scale * 27, scale * 20, scale * 4);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = scale * 2;
+        ctx.strokeRect(cx + scale * 19, bodyY + scale * 21, scale * 13, scale * 18);
+      } else if (outfit === "hoodie") {
+        ctx.fillStyle = coat;
+        drawRoundedRect(bodyX - scale * 3, bodyY, bodyW + scale * 6, bodyH, scale * 18);
+        ctx.strokeStyle = shirt;
+        ctx.lineWidth = scale * 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - scale * 9, bodyY + scale * 17);
+        ctx.lineTo(cx - scale * 4, bodyY + scale * 32);
+        ctx.moveTo(cx + scale * 9, bodyY + scale * 17);
+        ctx.lineTo(cx + scale * 4, bodyY + scale * 32);
+        ctx.stroke();
+        ctx.fillStyle = accent;
+        ctx.fillRect(cx - scale * 13, bodyY + scale * 39, scale * 26, scale * 5);
+      } else {
+        ctx.fillStyle = coat;
+        drawRoundedRect(bodyX, bodyY, bodyW, bodyH, scale * 11);
+        ctx.fillStyle = shirt;
+        ctx.beginPath();
+        ctx.moveTo(cx - scale * 14, bodyY + scale * 8);
+        ctx.lineTo(cx + scale * 14, bodyY + scale * 8);
+        ctx.lineTo(cx + scale * 7, bodyY + scale * 48);
+        ctx.lineTo(cx, bodyY + scale * 57);
+        ctx.lineTo(cx - scale * 7, bodyY + scale * 48);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = tie;
+        ctx.beginPath();
+        ctx.moveTo(cx, bodyY + scale * 13);
+        ctx.lineTo(cx + scale * 7, bodyY + scale * 26);
+        ctx.lineTo(cx + scale * 3, bodyY + scale * 54);
+        ctx.lineTo(cx - scale * 3, bodyY + scale * 54);
+        ctx.lineTo(cx - scale * 7, bodyY + scale * 26);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = accent;
+        ctx.fillRect(cx + scale * 14, bodyY + scale * 30, scale * 13, scale * 3);
+      }
+
+      ctx.strokeStyle = coat;
+      ctx.lineWidth = scale * 11;
+      ctx.beginPath();
+      if (pose === "slide") {
+        ctx.moveTo(cx - scale * 15, feetY - scale * 17);
+        ctx.lineTo(cx - scale * 54, feetY - scale * 4);
+        ctx.moveTo(cx + scale * 14, feetY - scale * 18);
+        ctx.lineTo(cx + scale * 50, feetY - scale * 3);
+      } else {
+        ctx.moveTo(cx - scale * 13, feetY - scale * 11);
+        ctx.lineTo(cx - scale * 22 - legSwing, feetY + scale * 3);
+        ctx.moveTo(cx + scale * 13, feetY - scale * 11);
+        ctx.lineTo(cx + scale * 23 + legSwing, feetY + scale * 3);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = "#071012";
+      ctx.lineWidth = scale * 5;
+      ctx.beginPath();
+      ctx.moveTo(cx - scale * 22 - (pose === "slide" ? scale * 34 : legSwing), feetY + scale * 4);
+      ctx.lineTo(cx - scale * 8 - (pose === "slide" ? scale * 48 : legSwing), feetY + scale * 4);
+      ctx.moveTo(cx + scale * 23 + (pose === "slide" ? scale * 30 : legSwing), feetY + scale * 4);
+      ctx.lineTo(cx + scale * 38 + (pose === "slide" ? scale * 44 : legSwing), feetY + scale * 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCatHead(cx, cy, scale, skin, accent) {
+      const fur = skin.fur;
+      const furLight = skin.furLight;
+      const eye = skin.eyes;
+      const earW = 19 * scale;
+      ctx.save();
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 14;
+
+      ctx.fillStyle = fur;
+      ctx.beginPath();
+      ctx.moveTo(cx - 22 * scale, cy - 18 * scale);
+      ctx.lineTo(cx - 22 * scale - earW, cy - 38 * scale);
+      ctx.lineTo(cx - 4 * scale, cy - 28 * scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx + 22 * scale, cy - 18 * scale);
+      ctx.lineTo(cx + 22 * scale + earW, cy - 38 * scale);
+      ctx.lineTo(cx + 4 * scale, cy - 28 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffb7a6";
+      ctx.beginPath();
+      ctx.moveTo(cx - 23 * scale, cy - 22 * scale);
+      ctx.lineTo(cx - 31 * scale, cy - 33 * scale);
+      ctx.lineTo(cx - 13 * scale, cy - 27 * scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx + 23 * scale, cy - 22 * scale);
+      ctx.lineTo(cx + 31 * scale, cy - 33 * scale);
+      ctx.lineTo(cx + 13 * scale, cy - 27 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = fur;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 34 * scale, 28 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = furLight;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 10 * scale, 18 * scale, 12 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (skin.accessory === "glasses") {
+        ctx.fillStyle = "#071012";
+        drawRoundedRect(cx - 25 * scale, cy - 9 * scale, 50 * scale, 13 * scale, 6 * scale);
+        ctx.fillStyle = "#66ffd2";
+        ctx.fillRect(cx - 18 * scale, cy - 5 * scale, 11 * scale, 3 * scale);
+        ctx.fillRect(cx + 7 * scale, cy - 5 * scale, 11 * scale, 3 * scale);
+      } else {
+        ctx.fillStyle = eye;
+        ctx.beginPath();
+        ctx.ellipse(cx - 12 * scale, cy - 5 * scale, 4 * scale, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 12 * scale, cy - 5 * scale, 4 * scale, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff7e7";
+        ctx.beginPath();
+        ctx.arc(cx - 13 * scale, cy - 8 * scale, 1.5 * scale, 0, Math.PI * 2);
+        ctx.arc(cx + 11 * scale, cy - 8 * scale, 1.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (skin.accessory === "hat") {
+        ctx.fillStyle = "#0b0d12";
+        drawRoundedRect(cx - 31 * scale, cy - 36 * scale, 62 * scale, 8 * scale, 4 * scale);
+        drawRoundedRect(cx - 19 * scale, cy - 61 * scale, 38 * scale, 28 * scale, 7 * scale);
+        ctx.fillStyle = skin.accent;
+        ctx.fillRect(cx - 18 * scale, cy - 42 * scale, 36 * scale, 5 * scale);
+      } else if (skin.accessory === "hood") {
+        ctx.strokeStyle = skin.coat;
+        ctx.lineWidth = 8 * scale;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 2 * scale, 43 * scale, Math.PI * 0.92, Math.PI * 2.08);
+        ctx.stroke();
+      } else if (skin.accessory === "wizard") {
+        ctx.fillStyle = "#271b4b";
+        ctx.beginPath();
+        ctx.moveTo(cx - 24 * scale, cy - 30 * scale);
+        ctx.lineTo(cx + 2 * scale, cy - 78 * scale);
+        ctx.lineTo(cx + 28 * scale, cy - 30 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ffd166";
+        ctx.beginPath();
+        ctx.arc(cx + 3 * scale, cy - 53 * scale, 3 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff7e7";
+        ctx.fillRect(cx - 16 * scale, cy - 37 * scale, 35 * scale, 5 * scale);
+      } else if (skin.accessory === "samurai") {
+        ctx.fillStyle = "#ffd166";
+        drawRoundedRect(cx - 35 * scale, cy - 24 * scale, 70 * scale, 8 * scale, 3 * scale);
+        ctx.fillStyle = "#ff5b6e";
+        ctx.fillRect(cx + 20 * scale, cy - 25 * scale, 9 * scale, 22 * scale);
+        ctx.fillStyle = "#172e25";
+        ctx.beginPath();
+        ctx.moveTo(cx - 24 * scale, cy - 37 * scale);
+        ctx.lineTo(cx, cy - 51 * scale);
+        ctx.lineTo(cx + 24 * scale, cy - 37 * scale);
+        ctx.lineTo(cx + 18 * scale, cy - 24 * scale);
+        ctx.lineTo(cx - 18 * scale, cy - 24 * scale);
+        ctx.closePath();
+        ctx.fill();
+      } else if (skin.accessory === "helmet") {
+        ctx.strokeStyle = "rgba(159,184,255,0.72)";
+        ctx.lineWidth = 6 * scale;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 45 * scale, 39 * scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.16)";
+        ctx.beginPath();
+        ctx.ellipse(cx + 13 * scale, cy - 12 * scale, 13 * scale, 7 * scale, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#352017";
+      ctx.beginPath();
+      ctx.moveTo(cx - 4 * scale, cy + 8 * scale);
+      ctx.lineTo(cx + 4 * scale, cy + 8 * scale);
+      ctx.lineTo(cx, cy + 13 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(cx - 9 * scale, cy + 17 * scale);
+      ctx.quadraticCurveTo(cx, cy + 22 * scale, cx + 9 * scale, cy + 17 * scale);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#fff7e7";
+      ctx.lineWidth = 1.8 * scale;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 8 * scale, cy + 11 * scale);
+        ctx.lineTo(cx + side * 31 * scale, cy + 5 * scale);
+        ctx.moveTo(cx + side * 8 * scale, cy + 15 * scale);
+        ctx.lineTo(cx + side * 32 * scale, cy + 17 * scale);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 34 * scale, 28 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawDogHead(cx, cy, scale, skin, angry) {
+      const fur = angry ? shadeColor(skin.fur, -14) : skin.fur;
+      ctx.save();
+      ctx.shadowColor = angry ? "#ff5b6e" : skin.accent;
+      ctx.shadowBlur = 16;
+
+      ctx.fillStyle = skin.furDark;
+      ctx.beginPath();
+      ctx.ellipse(cx - 38 * scale, cy - 2 * scale, 18 * scale, 32 * scale, -0.32, 0, Math.PI * 2);
+      ctx.ellipse(cx + 38 * scale, cy - 2 * scale, 18 * scale, 32 * scale, 0.32, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = fur;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 46 * scale, 39 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = skin.muzzle;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 16 * scale, 28 * scale, 18 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1b1510";
+      ctx.beginPath();
+      ctx.ellipse(cx - 16 * scale, cy - 8 * scale, 5 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 16 * scale, cy - 8 * scale, 5 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (angry) {
+        ctx.strokeStyle = "#1b1510";
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(cx - 24 * scale, cy - 20 * scale);
+        ctx.lineTo(cx - 9 * scale, cy - 15 * scale);
+        ctx.moveTo(cx + 24 * scale, cy - 20 * scale);
+        ctx.lineTo(cx + 9 * scale, cy - 15 * scale);
+        ctx.stroke();
+      }
+
+      if (skin.accessory === "glasses") {
+        ctx.fillStyle = "#05070a";
+        drawRoundedRect(cx - 31 * scale, cy - 17 * scale, 62 * scale, 14 * scale, 6 * scale);
+        ctx.fillStyle = "#66ffd2";
+        ctx.fillRect(cx - 24 * scale, cy - 12 * scale, 14 * scale, 3 * scale);
+        ctx.fillRect(cx + 10 * scale, cy - 12 * scale, 14 * scale, 3 * scale);
+      } else if (skin.accessory === "visor") {
+        ctx.fillStyle = "#101a2a";
+        drawRoundedRect(cx - 34 * scale, cy - 18 * scale, 68 * scale, 18 * scale, 7 * scale);
+        ctx.fillStyle = "#57b8ff";
+        ctx.fillRect(cx - 25 * scale, cy - 11 * scale, 50 * scale, 4 * scale);
+      } else if (skin.accessory === "chef") {
+        ctx.fillStyle = "#fff7e7";
+        for (let i = -1; i <= 1; i += 1) {
+          ctx.beginPath();
+          ctx.arc(cx + i * 16 * scale, cy - 43 * scale, 13 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        drawRoundedRect(cx - 26 * scale, cy - 42 * scale, 52 * scale, 18 * scale, 6 * scale);
+      }
+
+      ctx.fillStyle = "#0b0908";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 10 * scale, 10 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#0b0908";
+      ctx.lineWidth = 2.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 17 * scale);
+      ctx.lineTo(cx, cy + 26 * scale);
+      ctx.quadraticCurveTo(cx - 8 * scale, cy + 31 * scale, cx - 15 * scale, cy + 25 * scale);
+      ctx.moveTo(cx, cy + 26 * scale);
+      ctx.quadraticCurveTo(cx + 8 * scale, cy + 31 * scale, cx + 15 * scale, cy + 25 * scale);
+      ctx.stroke();
+
+      ctx.strokeStyle = angry ? "#ff5b6e" : skin.accent;
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 46 * scale, 39 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawObstacles() {
+      for (const obstacle of game.obstacles) {
+        const x = screenX(obstacle.x);
+        if (x > WIDTH + 120 || x + obstacle.w < -120) continue;
+        ctx.save();
+        if (obstacle.hit) ctx.globalAlpha = 0.35;
+        if (obstacle.type === "box") {
+          ctx.fillStyle = "#ff5b6e";
+          ctx.shadowColor = "#ff5b6e";
+          ctx.shadowBlur = 14;
+          drawRoundedRect(x, obstacle.y, obstacle.w, obstacle.h, 6);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "rgba(7,16,18,0.78)";
+          ctx.fillRect(x + 8, obstacle.y + 18, obstacle.w - 16, 7);
+        } else if (obstacle.type === "low") {
+          ctx.fillStyle = "#57b8ff";
+          ctx.shadowColor = "#57b8ff";
+          ctx.shadowBlur = 16;
+          drawRoundedRect(x, obstacle.y, obstacle.w, obstacle.h, 16);
+        } else {
+          ctx.fillStyle = "#ff5b6e";
+          ctx.shadowColor = "#ff5b6e";
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          for (let i = 0; i < 5; i += 1) {
+            const px = x + i * (obstacle.w / 5);
+            ctx.moveTo(px, obstacle.y + obstacle.h);
+            ctx.lineTo(px + obstacle.w / 10, obstacle.y);
+            ctx.lineTo(px + obstacle.w / 5, obstacle.y + obstacle.h);
+          }
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawCatStripes(cx, cy, scale, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3 * scale;
+      ctx.lineCap = "round";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 8 * scale, cy - 28 * scale);
+        ctx.quadraticCurveTo(cx + side * 2 * scale, cy - 18 * scale, cx + side * 11 * scale, cy - 11 * scale);
+        ctx.moveTo(cx + side * 23 * scale, cy - 17 * scale);
+        ctx.lineTo(cx + side * 31 * scale, cy - 8 * scale);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 32 * scale);
+      ctx.quadraticCurveTo(cx - 5 * scale, cy - 20 * scale, cx, cy - 10 * scale);
+      ctx.quadraticCurveTo(cx + 5 * scale, cy - 20 * scale, cx, cy - 32 * scale);
+      ctx.stroke();
+    }
+
+    function drawCrawlingCat(cx, feetY, scale, skin, phase, sliding, accent, panting = false) {
+      const fur = skin.fur || "#e59642";
+      const light = skin.furLight || "#ffe0aa";
+      const stripe = shadeColor(fur, -46);
+      const low = sliding ? 8 * scale : 0;
+      const bodyX = cx - 44 * scale;
+      const bodyY = feetY - (45 * scale - low);
+      const bodyW = (sliding ? 112 : 96) * scale;
+      const bodyH = (sliding ? 34 : 42) * scale;
+      const headX = cx + (sliding ? 45 : 42) * scale;
+      const headY = feetY - (sliding ? 42 : 58) * scale;
+      const legA = Math.sin(phase) * 11 * scale;
+      const legB = Math.sin(phase + Math.PI) * 11 * scale;
+      const pawY = feetY - 4 * scale;
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.strokeStyle = stripe;
+      ctx.lineWidth = 9 * scale;
+      ctx.beginPath();
+      ctx.moveTo(bodyX - 5 * scale, bodyY + 16 * scale);
+      ctx.bezierCurveTo(bodyX - 42 * scale, bodyY - 6 * scale, bodyX - 46 * scale, bodyY + 42 * scale, bodyX - 16 * scale, bodyY + 31 * scale);
+      ctx.stroke();
+      ctx.strokeStyle = fur;
+      ctx.lineWidth = 7 * scale;
+      ctx.beginPath();
+      ctx.moveTo(bodyX - 4 * scale, bodyY + 16 * scale);
+      ctx.bezierCurveTo(bodyX - 35 * scale, bodyY - 2 * scale, bodyX - 39 * scale, bodyY + 35 * scale, bodyX - 16 * scale, bodyY + 29 * scale);
+      ctx.stroke();
+
+      ctx.fillStyle = fur;
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 13;
+      ctx.beginPath();
+      ctx.ellipse(cx - 8 * scale, bodyY + bodyH * 0.52, bodyW * 0.5, bodyH * 0.52, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.ellipse(cx + 4 * scale, bodyY + bodyH * 0.66, bodyW * 0.34, bodyH * 0.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = stripe;
+      ctx.lineWidth = 4 * scale;
+      for (let i = 0; i < 4; i += 1) {
+        const sx = bodyX + (26 + i * 14) * scale;
+        ctx.beginPath();
+        ctx.moveTo(sx, bodyY + 8 * scale);
+        ctx.lineTo(sx - 6 * scale, bodyY + 24 * scale);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = fur;
+      ctx.lineWidth = 8 * scale;
+      const legs = [
+        { x: cx - 34 * scale, swing: legA, lift: Math.max(0, -Math.sin(phase)) * 7 * scale },
+        { x: cx - 12 * scale, swing: legB, lift: Math.max(0, Math.sin(phase)) * 7 * scale },
+        { x: cx + 14 * scale, swing: legB, lift: Math.max(0, Math.sin(phase)) * 7 * scale },
+        { x: cx + 35 * scale, swing: legA, lift: Math.max(0, -Math.sin(phase)) * 7 * scale }
+      ];
+      for (const leg of legs) {
+        ctx.beginPath();
+        ctx.moveTo(leg.x, feetY - 33 * scale + low * 0.4);
+        ctx.lineTo(leg.x + leg.swing * 0.45, pawY - leg.lift);
+        ctx.lineTo(leg.x + leg.swing, pawY - leg.lift);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#5a321e";
+      for (const leg of legs) {
+        ctx.beginPath();
+        ctx.ellipse(leg.x + leg.swing, pawY + 2 * scale - leg.lift, 9 * scale, 4 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = fur;
+      ctx.beginPath();
+      ctx.moveTo(headX - 23 * scale, headY - 21 * scale);
+      ctx.lineTo(headX - 55 * scale, headY - 33 * scale);
+      ctx.lineTo(headX - 13 * scale, headY - 35 * scale);
+      ctx.moveTo(headX + 23 * scale, headY - 21 * scale);
+      ctx.lineTo(headX + 55 * scale, headY - 33 * scale);
+      ctx.lineTo(headX + 13 * scale, headY - 35 * scale);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffb7a6";
+      ctx.beginPath();
+      ctx.moveTo(headX - 24 * scale, headY - 24 * scale);
+      ctx.lineTo(headX - 45 * scale, headY - 31 * scale);
+      ctx.lineTo(headX - 14 * scale, headY - 31 * scale);
+      ctx.moveTo(headX + 24 * scale, headY - 24 * scale);
+      ctx.lineTo(headX + 45 * scale, headY - 31 * scale);
+      ctx.lineTo(headX + 14 * scale, headY - 31 * scale);
+      ctx.fill();
+
+      ctx.fillStyle = fur;
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.ellipse(headX, headY, 34 * scale, 33 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.ellipse(headX + 1 * scale, headY + 10 * scale, 19 * scale, 13 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawCatStripes(headX, headY, scale, stripe);
+
+      if (skin.accessory === "glasses") {
+        ctx.fillStyle = "#071012";
+        drawRoundedRect(headX - 25 * scale, headY - 11 * scale, 50 * scale, 14 * scale, 6 * scale);
+        ctx.fillStyle = "#66ffd2";
+        ctx.fillRect(headX - 18 * scale, headY - 7 * scale, 12 * scale, 3 * scale);
+        ctx.fillRect(headX + 6 * scale, headY - 7 * scale, 12 * scale, 3 * scale);
+      } else {
+        ctx.fillStyle = skin.eyes || "#24150b";
+        ctx.beginPath();
+        ctx.ellipse(headX - 12 * scale, headY - 7 * scale, 4 * scale, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(headX + 12 * scale, headY - 7 * scale, 4 * scale, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff7e7";
+        ctx.beginPath();
+        ctx.arc(headX - 13 * scale, headY - 10 * scale, 1.5 * scale, 0, Math.PI * 2);
+        ctx.arc(headX + 11 * scale, headY - 10 * scale, 1.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (panting) {
+        ctx.fillStyle = "#33140f";
+        ctx.beginPath();
+        ctx.ellipse(headX, headY + 15 * scale, 11 * scale, 13 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ff6f8e";
+        ctx.beginPath();
+        ctx.ellipse(headX + 2 * scale, headY + 24 * scale, 6 * scale, 10 * scale, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2 * scale;
+        for (let i = 0; i < 3; i += 1) {
+          const offset = i * 8 * scale;
+          ctx.beginPath();
+          ctx.moveTo(headX + 34 * scale + offset, headY + (i % 2 ? 1 : -4) * scale);
+          ctx.quadraticCurveTo(headX + 44 * scale + offset, headY + 5 * scale, headX + 34 * scale + offset, headY + 12 * scale);
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = "#432417";
+        ctx.beginPath();
+        ctx.moveTo(headX - 5 * scale, headY + 8 * scale);
+        ctx.lineTo(headX + 5 * scale, headY + 8 * scale);
+        ctx.lineTo(headX, headY + 14 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#5a321e";
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(headX, headY + 14 * scale);
+        ctx.quadraticCurveTo(headX - 7 * scale, headY + 19 * scale, headX - 14 * scale, headY + 16 * scale);
+        ctx.moveTo(headX, headY + 14 * scale);
+        ctx.quadraticCurveTo(headX + 7 * scale, headY + 19 * scale, headX + 14 * scale, headY + 16 * scale);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "rgba(255,247,231,0.88)";
+      ctx.lineWidth = 1.7 * scale;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(headX + side * 8 * scale, headY + 8 * scale);
+        ctx.lineTo(headX + side * 35 * scale, headY + 2 * scale);
+        ctx.moveTo(headX + side * 8 * scale, headY + 13 * scale);
+        ctx.lineTo(headX + side * 36 * scale, headY + 15 * scale);
+        ctx.stroke();
+      }
+
+      if (skin.accessory === "hat") {
+        ctx.fillStyle = "#0b0d12";
+        drawRoundedRect(headX - 27 * scale, headY - 40 * scale, 54 * scale, 7 * scale, 4 * scale);
+        drawRoundedRect(headX - 15 * scale, headY - 62 * scale, 30 * scale, 24 * scale, 6 * scale);
+        ctx.fillStyle = skin.accent;
+        ctx.fillRect(headX - 15 * scale, headY - 44 * scale, 30 * scale, 4 * scale);
+      } else if (skin.accessory === "hood") {
+        ctx.strokeStyle = skin.coat;
+        ctx.lineWidth = 7 * scale;
+        ctx.beginPath();
+        ctx.arc(headX, headY + 2 * scale, 40 * scale, Math.PI * 0.92, Math.PI * 2.08);
+        ctx.stroke();
+        ctx.fillStyle = skin.accent;
+        drawRoundedRect(cx + 7 * scale, bodyY + 4 * scale, 32 * scale, 8 * scale, 4 * scale);
+      } else if (skin.accessory === "wizard") {
+        ctx.fillStyle = skin.coat;
+        ctx.beginPath();
+        ctx.moveTo(headX - 23 * scale, headY - 34 * scale);
+        ctx.lineTo(headX + 1 * scale, headY - 76 * scale);
+        ctx.lineTo(headX + 27 * scale, headY - 34 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ffd166";
+        ctx.beginPath();
+        ctx.arc(headX + 4 * scale, headY - 55 * scale, 3 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (skin.accessory === "samurai") {
+        ctx.fillStyle = skin.accent;
+        drawRoundedRect(headX - 34 * scale, headY - 24 * scale, 68 * scale, 7 * scale, 3 * scale);
+        ctx.fillStyle = "#ff5b6e";
+        ctx.fillRect(headX + 23 * scale, headY - 24 * scale, 8 * scale, 21 * scale);
+      } else if (skin.accessory === "helmet") {
+        ctx.strokeStyle = "rgba(159,184,255,0.74)";
+        ctx.lineWidth = 5 * scale;
+        ctx.beginPath();
+        ctx.ellipse(headX, headY, 43 * scale, 40 * scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.18)";
+        ctx.beginPath();
+        ctx.ellipse(headX + 14 * scale, headY - 14 * scale, 13 * scale, 7 * scale, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.ellipse(headX, headY, 34 * scale, 33 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCrawlingDog(cx, feetY, scale, skin, phase, angry) {
+      const fur = angry ? shadeColor(skin.fur, -16) : skin.fur;
+      const dark = skin.furDark || shadeColor(fur, -50);
+      const bodyY = feetY - 62 * scale;
+      const headX = cx + 68 * scale;
+      const headY = feetY - 77 * scale;
+      const legA = Math.sin(phase) * 14 * scale;
+      const legB = Math.sin(phase + Math.PI) * 14 * scale;
+      const earBounce = Math.sin(phase * 0.72) * 4 * scale;
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.strokeStyle = dark;
+      ctx.lineWidth = 13 * scale;
+      ctx.beginPath();
+      ctx.moveTo(cx - 72 * scale, bodyY + 22 * scale);
+      ctx.quadraticCurveTo(cx - 110 * scale, bodyY - 14 * scale, cx - 122 * scale, bodyY + 22 * scale);
+      ctx.stroke();
+
+      ctx.fillStyle = fur;
+      ctx.shadowColor = angry ? "#ff5b6e" : skin.accent;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.ellipse(cx, bodyY + 34 * scale, 78 * scale, 35 * scale, -0.04, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = skin.coat || dark;
+      ctx.globalAlpha *= 0.92;
+      drawRoundedRect(cx - 44 * scale, bodyY + 14 * scale, 72 * scale, 26 * scale, 12 * scale);
+      ctx.globalAlpha /= 0.92;
+      ctx.fillStyle = skin.tie || skin.accent;
+      ctx.beginPath();
+      ctx.moveTo(cx + 18 * scale, bodyY + 18 * scale);
+      ctx.lineTo(cx + 34 * scale, bodyY + 33 * scale);
+      ctx.lineTo(cx + 20 * scale, bodyY + 46 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = dark;
+      ctx.lineWidth = 10 * scale;
+      const legs = [
+        { x: cx - 47 * scale, swing: legA, lift: Math.max(0, -Math.sin(phase)) * 7 * scale },
+        { x: cx - 18 * scale, swing: legB, lift: Math.max(0, Math.sin(phase)) * 7 * scale },
+        { x: cx + 24 * scale, swing: legB, lift: Math.max(0, Math.sin(phase)) * 7 * scale },
+        { x: cx + 52 * scale, swing: legA, lift: Math.max(0, -Math.sin(phase)) * 7 * scale }
+      ];
+      for (const leg of legs) {
+        ctx.beginPath();
+        ctx.moveTo(leg.x, bodyY + 50 * scale);
+        ctx.lineTo(leg.x + leg.swing * 0.42, feetY - 10 * scale - leg.lift);
+        ctx.lineTo(leg.x + leg.swing, feetY - 5 * scale - leg.lift);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.moveTo(headX - 24 * scale, headY - 25 * scale);
+      ctx.bezierCurveTo(headX - 61 * scale, headY - 34 * scale + earBounce, headX - 67 * scale, headY + 19 * scale, headX - 39 * scale, headY + 34 * scale);
+      ctx.bezierCurveTo(headX - 26 * scale, headY + 17 * scale, headX - 15 * scale, headY - 6 * scale, headX - 24 * scale, headY - 25 * scale);
+      ctx.moveTo(headX + 21 * scale, headY - 25 * scale);
+      ctx.bezierCurveTo(headX + 56 * scale, headY - 28 * scale - earBounce, headX + 60 * scale, headY + 20 * scale, headX + 34 * scale, headY + 33 * scale);
+      ctx.bezierCurveTo(headX + 23 * scale, headY + 15 * scale, headX + 13 * scale, headY - 7 * scale, headX + 21 * scale, headY - 25 * scale);
+      ctx.fill();
+
+      const earAlpha = ctx.globalAlpha;
+      ctx.globalAlpha = earAlpha * 0.72;
+      ctx.fillStyle = shadeColor(dark, 28);
+      ctx.beginPath();
+      ctx.ellipse(headX - 43 * scale, headY + 7 * scale + earBounce * 0.3, 9 * scale, 23 * scale, -0.34, 0, Math.PI * 2);
+      ctx.ellipse(headX + 40 * scale, headY + 8 * scale - earBounce * 0.3, 9 * scale, 22 * scale, 0.36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = earAlpha;
+
+      ctx.fillStyle = fur;
+      ctx.beginPath();
+      ctx.ellipse(headX, headY, 43 * scale, 38 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skin.muzzle || "#f0c991";
+      ctx.beginPath();
+      ctx.ellipse(headX + 4 * scale, headY + 15 * scale, 27 * scale, 18 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (skin.accessory === "glasses") {
+        ctx.fillStyle = "#05070a";
+        drawRoundedRect(headX - 30 * scale, headY - 16 * scale, 60 * scale, 14 * scale, 6 * scale);
+        ctx.fillStyle = "#66ffd2";
+        ctx.fillRect(headX - 23 * scale, headY - 11 * scale, 14 * scale, 3 * scale);
+        ctx.fillRect(headX + 9 * scale, headY - 11 * scale, 14 * scale, 3 * scale);
+      } else if (skin.accessory === "visor") {
+        ctx.fillStyle = "#101a2a";
+        drawRoundedRect(headX - 32 * scale, headY - 17 * scale, 64 * scale, 17 * scale, 7 * scale);
+        ctx.fillStyle = "#57b8ff";
+        ctx.fillRect(headX - 24 * scale, headY - 10 * scale, 48 * scale, 4 * scale);
+      } else {
+        ctx.fillStyle = angry ? "#ff5b6e" : "#1b1510";
+        ctx.beginPath();
+        ctx.ellipse(headX - 13 * scale, headY - 8 * scale, 5 * scale, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(headX + 14 * scale, headY - 8 * scale, 5 * scale, 7 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (angry) {
+          ctx.fillStyle = "#fff7e7";
+          ctx.beginPath();
+          ctx.arc(headX - 14 * scale, headY - 10 * scale, 1.5 * scale, 0, Math.PI * 2);
+          ctx.arc(headX + 13 * scale, headY - 10 * scale, 1.5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (skin.accessory === "chef") {
+        ctx.fillStyle = "#fff7e7";
+        for (let i = -1; i <= 1; i += 1) {
+          ctx.beginPath();
+          ctx.arc(headX + i * 14 * scale, headY - 41 * scale, 12 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        drawRoundedRect(headX - 24 * scale, headY - 39 * scale, 48 * scale, 16 * scale, 6 * scale);
+      }
+
+      ctx.strokeStyle = angry ? "#ff5b6e" : "#1b1510";
+      ctx.lineWidth = (angry ? 4 : 3) * scale;
+      ctx.beginPath();
+      ctx.moveTo(headX - 24 * scale, headY - 22 * scale);
+      ctx.lineTo(headX - 7 * scale, headY - 15 * scale);
+      ctx.moveTo(headX + 24 * scale, headY - 22 * scale);
+      ctx.lineTo(headX + 7 * scale, headY - 15 * scale);
+      ctx.stroke();
+
+      ctx.fillStyle = "#0b0908";
+      ctx.beginPath();
+      ctx.ellipse(headX + 2 * scale, headY + 10 * scale, 9 * scale, 6 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff7e7";
+      ctx.beginPath();
+      ctx.moveTo(headX - 12 * scale, headY + 21 * scale);
+      ctx.lineTo(headX - 6 * scale, headY + 34 * scale);
+      ctx.lineTo(headX, headY + 22 * scale);
+      ctx.moveTo(headX + 10 * scale, headY + 21 * scale);
+      ctx.lineTo(headX + 16 * scale, headY + 34 * scale);
+      ctx.lineTo(headX + 21 * scale, headY + 22 * scale);
+      ctx.fill();
+      ctx.strokeStyle = angry ? "#ff5b6e" : skin.accent;
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.ellipse(headX, headY, 43 * scale, 38 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawDog() {
+      const pressure = clamp(game.dogPressure / 100, 0, 1);
+      const skin = currentDogSkin();
+      const scale = 1.08 + pressure * 0.5;
+      const cx = player.x - 276 + pressure * 150 + Math.sin(game.time * 7) * 5;
+      const feetY = FLOOR_Y + 4 + Math.sin(game.time * 12) * 3;
+      const headY = feetY - 77 * scale;
+      ctx.save();
+      ctx.globalAlpha = 0.96;
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
+      ctx.beginPath();
+      ctx.ellipse(cx + 10 * scale, FLOOR_Y + 18, 104 * scale, 17 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (game.effects.slowDog > 0) {
+        ctx.strokeStyle = "rgba(189,140,255,0.55)";
+        ctx.lineWidth = 5;
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.arc(cx + 28 * scale, headY + 4 * scale, 70 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      drawCrawlingDog(cx, feetY, scale, skin, game.time * 10, game.dogMood > 0);
+      ctx.fillStyle = game.dogMood > 0 ? "#ff5b6e" : skin.accent;
+      ctx.font = `900 ${Math.max(14, 15 * scale)}px Bahnschrift, Microsoft YaHei, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(game.effects.slowDog > 0 ? "定住!" : "追!", cx + 94 * scale, headY - 42 * scale);
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      const sliding = player.slideTimer > 0;
+      const scale = sliding ? 0.96 : 1;
+      const skin = currentCatSkin();
+      const feetY = player.y + player.height;
+      const headY = feetY - (sliding ? 42 : 58);
+      ctx.save();
+      if (player.hurtTimer > 0 && Math.floor(player.hurtTimer * 18) % 2 === 0) ctx.globalAlpha = 0.55;
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(player.x + 8, feetY + 12, sliding ? 70 : 62, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (game.shields > 0) {
+        ctx.strokeStyle = "rgba(255,247,231,0.55)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(player.x + 8, player.y + 42, 76 + Math.sin(game.time * 9) * 4, 56, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (game.effects.rocket > 0 || game.effects.speed > 0) {
+        const flame = game.effects.rocket > 0 ? "#ff5b6e" : "#57b8ff";
+        ctx.fillStyle = flame;
+        ctx.shadowColor = flame;
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.moveTo(player.x - 50, feetY - 34);
+        ctx.lineTo(player.x - 112 - Math.sin(game.time * 20) * 12, feetY - 20);
+        ctx.lineTo(player.x - 52, feetY - 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      drawCrawlingCat(
+        player.x,
+        feetY,
+        scale,
+        skin,
+        player.runPhase,
+        sliding,
+        player.hurtTimer > 0 ? "#ff5b6e" : skin.accent,
+        game.effects.rocket > 0 || game.effects.speed > 0
+      );
+      if (game.boostCharge >= FISH_BOOST_TARGET && game.mode === "running") {
+        ctx.fillStyle = "rgba(7,16,18,0.78)";
+        drawRoundedRect(player.x - 48, headY - 70, 96, 25, 8);
+        ctx.fillStyle = "#ffd166";
+        ctx.font = "900 15px Bahnschrift, Microsoft YaHei, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("SPACE 爆冲", player.x, headY - 57);
+      }
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      for (const p of game.particles) {
+        const alpha = 1 - p.age / p.life;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawVignette() {
+      const gradient = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, 120, WIDTH / 2, HEIGHT / 2, WIDTH * 0.72);
+      gradient.addColorStop(0, "rgba(0,0,0,0)");
+      gradient.addColorStop(1, "rgba(0,0,0,0.48)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
+
+    function draw() {
+      const shakeX = game.shake ? rand(-game.shake, game.shake) : 0;
+      const shakeY = game.shake ? rand(-game.shake, game.shake) : 0;
+      ctx.save();
+      ctx.translate(shakeX, shakeY);
+      drawBackground();
+      drawDog();
+      drawPlatforms();
+      drawPads();
+      drawPickups();
+      drawObstacles();
+      drawParticles();
+      drawPlayer();
+      drawVignette();
+      ctx.restore();
+    }
+
+    function safeDraw() {
+      try {
+        draw();
+      } catch (error) {
+        console.error("绘制失败", error);
+      }
+    }
+
+    function loop(time) {
+      if (game.mode !== "running") {
+        safeDraw();
+        return;
+      }
+      const delta = Math.min(0.033, (time - game.lastTime) / 1000 || 0.016);
+      game.lastTime = time;
+      update(delta);
+      safeDraw();
+      if (game.mode === "running") requestAnimationFrame(loop);
+    }
+
+    async function fetchLeaderboard() {
+      if (location.protocol === "file:") {
+        ui.serverStatus.innerHTML = "后端：<strong>未启动</strong>，请用 node server.js 运行";
+        renderLeaderboard(JSON.parse(localStorage.getItem("localScores") || "[]"));
+        return;
+      }
+      try {
+        const response = await fetch(`${API_BASE}/api/leaderboard`);
+        const data = await response.json();
+        ui.serverStatus.innerHTML = "后端：<strong>已连接</strong>";
+        renderLeaderboard(data.scores || []);
+      } catch (error) {
+        ui.serverStatus.innerHTML = "后端：<strong>连接失败</strong>";
+      }
+    }
+
+    async function submitScore(score) {
+      if (location.protocol === "file:") {
+        const scores = JSON.parse(localStorage.getItem("localScores") || "[]");
+        scores.push({ ...score, createdAt: new Date().toISOString() });
+        scores.sort((a, b) => b.distance - a.distance || b.fish - a.fish);
+        localStorage.setItem("localScores", JSON.stringify(scores.slice(0, 10)));
+        renderLeaderboard(scores.slice(0, 10));
+        return;
+      }
+      try {
+        const response = await fetch(`${API_BASE}/api/score`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(score)
+        });
+        const data = await response.json();
+        renderLeaderboard(data.scores || []);
+      } catch (error) {
+        console.warn("提交成绩失败", error);
+      }
+    }
+
+    function renderLeaderboard(scores) {
+      if (!scores.length) {
+        ui.leaderboard.innerHTML = '<div class="rank-row"><span>#</span><span>暂无成绩</span><strong>0m</strong></div>';
+        return;
+      }
+      ui.leaderboard.innerHTML = scores.slice(0, 8).map((score, index) => `
+        <div class="rank-row">
+          <span>${index + 1}</span>
+          <span>${escapeHtml(score.name || "匿名耄耋")}</span>
+          <strong>${Number(score.distance || 0)}m</strong>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[char]));
+    }
+
+    function bindTap(button, action) {
+      button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        action();
+      });
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+    }
+
+    function bindHold(button, onPress, onRelease = () => {}) {
+      button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        onPress();
+      });
+      for (const type of ["pointerup", "pointerleave", "pointercancel"]) {
+        button.addEventListener(type, event => {
+          event.preventDefault();
+          onRelease();
+        });
+      }
+    }
+
+    window.addEventListener("keydown", event => {
+      if (event.repeat && !["ArrowDown", "KeyS"].includes(event.code)) return;
+      if (event.code === "Space") {
+        event.preventDefault();
+        if (game.mode === "menu" || game.mode === "ended") resetGame();
+        else if (game.mode === "running" && !triggerFishBoost()) requestJump();
+      }
+      if (["ArrowUp", "KeyW"].includes(event.code)) {
+        event.preventDefault();
+        if (game.mode === "menu" || game.mode === "ended") resetGame();
+        else if (game.mode === "running") requestJump();
+      }
+      if (["ArrowDown", "KeyS"].includes(event.code)) {
+        event.preventDefault();
+        if (game.mode === "running") startSlide();
+      }
+      if (event.code === "KeyP") {
+        event.preventDefault();
+        pauseToggle();
+      }
+      if (event.code === "KeyR") {
+        event.preventDefault();
+        resetGame();
+      }
+    });
+
+    window.addEventListener("keyup", () => {});
+
+    canvas.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      if (game.mode !== "running") return;
+      const rect = canvas.getBoundingClientRect();
+      const y = event.clientY - rect.top;
+      if (y > rect.height * 0.62) startSlide();
+      else requestJump();
+    });
+
+    bindTap(ui.startButton, () => {
+      if (game.mode === "paused") {
+        pauseToggle();
+      } else {
+        resetGame();
+      }
+    });
+    bindTap(ui.restartButton, resetGame);
+    bindTap(ui.menuButton, () => {
+      game.mode = "menu";
+      setOverlay("大狗追耄耋", "换猫猫形象、大狗形象和场景再跑。大狗平时不会无脑加速，撞障碍才会减速、扣血、被追近。", true);
+    });
+    bindTap(ui.scoreButton, fetchLeaderboard);
+    bindHold(ui.jumpButton, requestJump);
+    bindTap(ui.boostButton, () => {
+      if (game.mode === "menu" || game.mode === "ended") resetGame();
+      else if (game.mode === "running" && !triggerFishBoost()) requestJump();
+    });
+    bindHold(ui.slideButton, startSlide);
+    function refreshMenuPreview() {
+      game.map = ui.mapSelect.value || "market";
+      game.catSkin = ui.catSkin.value || "gentleman";
+      game.dogSkin = ui.dogSkin.value || "boss";
+      const catSkin = currentCatSkin();
+      game.maxHealth = catSkin.maxHealth;
+      game.health = catSkin.maxHealth;
+      updateUi();
+      if (game.mode !== "running") safeDraw();
+    }
+    ui.mapSelect.addEventListener("change", refreshMenuPreview);
+    ui.catSkin.addEventListener("change", refreshMenuPreview);
+    ui.dogSkin.addEventListener("change", refreshMenuPreview);
+
+    createWorld();
+    refreshMenuPreview();
+    updateUi();
+    fetchLeaderboard();
+    setOverlay("大狗追耄耋", "选一只猫、一个大狗追击者和一张地图开跑。玩法更接近地铁跑酷：躲障碍、吃小鱼干，失误会减速扣血，大狗才会贴近。", true);
+    safeDraw();
+  </script>
+</body>
+</html>
